@@ -1,0 +1,97 @@
+# Runs the price-check waves from a US network (GitHub-hosted runners).
+# Scheduled for the four protocol dates at 16:00 UTC; can also be started by hand.
+# Every shard checks its own vantage point first and stops if it is not in the US.
+# Outputs are uploaded as artifacts; nothing is committed back.
+name: Price waves
+
+on:
+  schedule:
+    - cron: "0 16 23,27,30 11 *"   # W0 Mon 23 Nov, W1 Fri 27 Nov (Black Friday), W2 Mon 30 Nov (Cyber Monday)
+    - cron: "0 16 2 12 *"          # W3 Wed 2 Dec (after the sale)
+  workflow_dispatch:
+    inputs:
+      wave:
+        description: "Wave label (leave empty to derive it from today's date)"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: price-waves
+  cancel-in-progress: false
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  label:
+    runs-on: ubuntu-24.04
+    outputs:
+      wave: ${{ steps.w.outputs.wave }}
+    steps:
+      - id: w
+        env:
+          WAVE_INPUT: ${{ inputs.wave }}
+        run: |
+          d=$(date -u +%m%d)
+          case "$d" in 1123) w=W0;; 1127) w=W1;; 1130) w=W2;; 1202) w=W3;; *) w="X$(date -u +%Y%m%d)";; esac
+          if [ -n "$WAVE_INPUT" ]; then
+            [[ "$WAVE_INPUT" =~ ^[A-Za-z0-9_-]{1,20}$ ]] || { echo "bad wave label"; exit 1; }
+            w="$WAVE_INPUT"
+          fi
+          echo "wave=$w" >> "$GITHUB_OUTPUT"
+          echo "wave $w"
+
+  crawl:
+    needs: label
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Vantage point
+        run: python study/vantage.py results/${{ needs.label.outputs.wave }}/vantage-${{ matrix.shard }}.json
+      - name: Crawl shard
+        run: python study/wave.py --panel data/panel.csv --wave ${{ needs.label.outputs.wave }} --shard ${{ matrix.shard }} --shards 4 --out results/${{ needs.label.outputs.wave }}/shard-${{ matrix.shard }}.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ needs.label.outputs.wave }}-shard-${{ matrix.shard }}
+          path: results/
+          retention-days: 30
+
+  summarise:
+    needs: [label, crawl]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ${{ needs.label.outputs.wave }}-shard-*
+          path: results/
+          merge-multiple: true
+      - name: Summarise
+        run: |
+          w=${{ needs.label.outputs.wave }}
+          python study/summarise.py results/$w/shard-*.jsonl --csv results/$w/pages.csv > results/$w/summary.md
+          cat results/$w/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ needs.label.outputs.wave }}-summary
+          path: results/${{ needs.label.outputs.wave }}/
+          retention-days: 30
