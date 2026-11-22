@@ -13,6 +13,9 @@ on:
       wave:
         description: "Wave label (leave empty to derive it from today's date)"
         required: false
+      panel:
+        description: "Panel file (default data/panel.csv)"
+        required: false
 
 permissions:
   contents: read
@@ -29,10 +32,12 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       wave: ${{ steps.w.outputs.wave }}
+      panel: ${{ steps.w.outputs.panel }}
     steps:
       - id: w
         env:
           WAVE_INPUT: ${{ inputs.wave }}
+          PANEL_INPUT: ${{ inputs.panel }}
         run: |
           d=$(date -u +%m%d)
           case "$d" in 1123) w=W0;; 1127) w=W1;; 1130) w=W2;; 1202) w=W3;; *) w="X$(date -u +%Y%m%d)";; esac
@@ -40,6 +45,12 @@ jobs:
             [[ "$WAVE_INPUT" =~ ^[A-Za-z0-9_-]{1,20}$ ]] || { echo "bad wave label"; exit 1; }
             w="$WAVE_INPUT"
           fi
+          p=data/panel.csv
+          if [ -n "$PANEL_INPUT" ]; then
+            [[ "$PANEL_INPUT" =~ ^data/[A-Za-z0-9_-]{1,40}\.csv$ ]] || { echo "bad panel path"; exit 1; }
+            p="$PANEL_INPUT"
+          fi
+          echo "panel=$p" >> "$GITHUB_OUTPUT"
           echo "wave=$w" >> "$GITHUB_OUTPUT"
           echo "wave $w"
 
@@ -61,7 +72,7 @@ jobs:
       - name: Vantage point
         run: python study/vantage.py results/${{ needs.label.outputs.wave }}/vantage-${{ matrix.shard }}.json
       - name: Crawl shard
-        run: python study/wave.py --panel data/panel.csv --wave ${{ needs.label.outputs.wave }} --shard ${{ matrix.shard }} --shards 4 --out results/${{ needs.label.outputs.wave }}/shard-${{ matrix.shard }}.jsonl
+        run: python study/wave.py --panel ${{ needs.label.outputs.panel }} --wave ${{ needs.label.outputs.wave }} --shard ${{ matrix.shard }} --shards 4 --out results/${{ needs.label.outputs.wave }}/shard-${{ matrix.shard }}.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:
