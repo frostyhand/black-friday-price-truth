@@ -36,6 +36,7 @@ TIMEOUT = 15.0
 MAX_PAGE = 4 * 1024 * 1024
 PAUSE = 1.0
 SETTLE_MS = 2500
+LATE_MS = 3500
 SITE_CONCURRENCY = 4
 
 # Reads the shown price from the rendered page. Kept in one place so every wave uses the same rule.
@@ -148,15 +149,27 @@ async def browser_view(browser, ua: str | None, urls: list[str]) -> dict[str, di
         rec: dict = {}
         try:
             resp = await page.goto(url, wait_until="load", timeout=30000)
-            await page.wait_for_timeout(SETTLE_MS)
-            html = await page.content()
             status = resp.status if resp else None
-            rec.update(status=status, final=page.url)
-            if walled(status, html):
-                rec["walled"] = True
-            else:
-                rec["markup"] = offer_prices(html, page.url)
-                rec["page"] = await page.evaluate(SHOWN_PRICE_JS)
+            # Read after the page settles. A script redirect mid-read, or a price drawn late, gets one more try.
+            for attempt in (1, 2):
+                await page.wait_for_timeout(SETTLE_MS if attempt == 1 else LATE_MS)
+                try:
+                    if attempt == 2:
+                        await page.wait_for_load_state("load", timeout=15000)
+                    html = await page.content()
+                    rec.update(status=status, final=page.url, attempts=attempt)
+                    if walled(status, html, page.url):
+                        rec["walled"] = True
+                        break
+                    rec["markup"] = offer_prices(html, page.url)
+                    rec["page"] = await page.evaluate(SHOWN_PRICE_JS)
+                except Exception as e:
+                    if attempt == 2:
+                        raise
+                    rec["retry_reason"] = type(e).__name__
+                    continue
+                if rec["page"].get("shown"):
+                    break
         except Exception as e:
             rec["error"] = type(e).__name__
         out[url] = rec
@@ -184,7 +197,7 @@ async def do_site(site: str, rows: list[dict], client, browser, wave: str) -> li
             raw = {"status": r.get("status"), "final": r.get("final"), "error": r.get("error")}
             if r.get("status") is not None:
                 html = text_of(r.get("body"))
-                if walled(r["status"], html):
+                if walled(r["status"], html, r.get("final") or ""):
                     raw["walled"] = True
                 elif r["status"] == 200:
                     raw["markup"] = offer_prices(html, r.get("final") or row["url"])

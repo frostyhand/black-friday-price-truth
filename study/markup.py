@@ -14,7 +14,8 @@ UA_TOKEN = "AgenticWebCensus"
 WALL_STATUSES = {401, 403, 405, 429, 503}
 WALL_BODY_RE = re.compile(
     r"Just a moment\.\.\.|cf-chl|challenge-platform|px-captcha|_pxCaptcha|Access Denied</|"
-    r"Request unsuccessful\. Incapsula|perimeterx|datadome|captcha-delivery|Pardon Our Interruption|Robot or human\?|<title>Access Denied",
+    r"Request unsuccessful\. Incapsula|perimeterx|datadome|captcha-delivery|Pardon Our Interruption|Robot or human\?|<title>Access Denied|"
+    r"noticed some unusual activity|Are you a human|verify you are (?:a )?human|Please verify you are a human",
     re.I,
 )
 SCHEMA = re.compile(r"^(?:https?://)?schema\.org/", re.I)
@@ -31,8 +32,13 @@ def text_of(body: bytes | None) -> str:
     return b.decode("utf-8", errors="replace")
 
 
-def walled(status: int | None, html: str) -> bool:
-    if status in WALL_STATUSES:
+WALL_URL_RE = re.compile(r"/blocked\?|are-you-human|siteclosed\.|/captcha|/challenge|validate\.perfdrive", re.I)
+
+
+def walled(status: int | None, html: str, final_url: str = "") -> bool:
+    if status in WALL_STATUSES or status == 418:
+        return True
+    if WALL_URL_RE.search(final_url or ""):
         return True
     return status == 200 and bool(WALL_BODY_RE.search(html[:20000])) and "schema.org" not in html
 
