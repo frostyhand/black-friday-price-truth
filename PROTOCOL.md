@@ -25,7 +25,22 @@ Product pages are fixed before the first wave so the same products are followed 
 * Dropped: pages under another country's or language's path (`/ae/shop/...`, `/en-gb/...`, `/ja/...`), since sitemaps list them alongside US pages.
 * Sites are deduplicated across the two panels; a site keeps its named-panel label.
 * Result: 1,341 pages on 483 sites. Named panel: 33 well-known US retailers. Top sites: 450 shops in the Chrome UX Report US top 10,000 (`country_us.202610`).
-* Retailers whose sampled pages were all foreign-locale (Nike, for example) are not in this edition.
+
+### Named-retailer top-up (22 Nov 2026, before W0)
+
+The first panel lost many household names: their sampled pages were other countries' versions, or the return-policy crawl found no product pages. Before any wave ran, candidates were gathered for named retailers missing from the panel:
+
+* other-country pages rewritten to the US path (Apple, Nike, Lenovo, American Eagle, Quince, Mejuri, IKEA, Dell);
+* pages from the US crawl that had no markup price (Target, Walmart, Nordstrom and others), kept as sampled;
+* US product pages from each retailer's own sitemaps (`study/find_urls.py`) or, failing that, its home page (`study/find_home_links.py`).
+
+Candidates were opened once from a US GitHub runner with the wave code (runs `PROBE` and `PROBE2`). A page was added if, in the ordinary-browser view, it loaded (status below 400, no bot wall), stayed on the retailer's site and looked like a product page (a heading plus Product markup or a shown price). Prices and verdicts played no part (`study/merge_topup.py`).
+
+Result: 10 retailers and 26 pages added (Amazon, American Eagle, Apple, Brooklinen, Dollar General, Express, Lenovo, Mejuri, Nike, Quince), giving 1,367 pages on 493 sites, 43 of them named retailers. Not added: Target (pages load but show no price from the runner), Home Depot and Nordstrom (bot walls), Abercrombie, DSW and others (pages render empty), and the rest for no usable product page. Retailers walled in every view (Walmart, Sam's Club, Kohl's, Staples, Yeti, QVC, Chewy) were not retried.
+
+Unlike the first panel, top-up pages need not carry a markup price, so "no markup price" is a possible result for them. Top-up pages carry the panel label `named_topup`; named-panel results are reported with and without them.
+
+Before W0 the wave code also gained a second read of each page (after a script redirect, or when no price is drawn yet) and wider bot-wall detection (soft walls served with status 200, such as "unusual activity" and "are you human" pages).
 
 ## Waves
 

@@ -5,7 +5,7 @@ When US retailers change prices for Black Friday and Cyber Monday, does the pric
 No language models are used; every result is a parse of what the store serves.
 
 * Protocol: [PROTOCOL.md](PROTOCOL.md)
-* Panel: [data/panel.csv](data/panel.csv), 1,341 product pages on 483 US shops, frozen 22 Nov 2026
+* Panel: [data/panel.csv](data/panel.csv), 1,367 product pages on 493 US shops (43 named retailers), frozen 22 Nov 2026
 
 ## Run it
 

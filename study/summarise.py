@@ -135,11 +135,11 @@ def main():
 
     print(f"# Black Friday Price Truth: {', '.join(sorted({r['wave'] for r in rows}))}\n")
     for wave in sorted({r["wave"] for r in rows}):
-        for panel in ("named", "top10k", None):
+        for panel in ("named", "named_topup", "top10k", None):
             sub = [r for r in rows if r["wave"] == wave and (panel is None or r["panel"] == panel)]
             if not sub:
                 continue
-            label = {"named": "named US retailers", "top10k": "US top-10k shops", None: "all"}[panel]
+            label = {"named": "named US retailers", "named_topup": "named US retailers added before W0", "top10k": "US top-10k shops", None: "all"}[panel]
             c = Counter(r["verdict"] for r in sub)
             meas = [r for r in sub if r["verdict"] in MEASURED]
             print(f"## {wave}, {label}\n")

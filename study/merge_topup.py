@@ -47,7 +47,7 @@ def main():
         ok = bool(rec) and kept(rec)
         report.setdefault(c["site"], []).append(ok)
         if ok:
-            add.append(c)
+            add.append({**c, "panel": "named_topup"})
     for site, oks in sorted(report.items()):
         print(f"{site}: {sum(oks)}/{len(oks)} pages kept")
     with open(a.panel, "a", newline="") as f:
