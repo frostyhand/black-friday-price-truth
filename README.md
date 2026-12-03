@@ -20,3 +20,13 @@ Waves run on GitHub's US runners through `.github/workflows/waves.yml` (schedule
 The panel was built from the US crawl of [agent-return-policy](https://github.com/frostyhand/agent-return-policy) with `study/build_panel.py`.
 
 Code: MIT. Results: CC BY 4.0.
+
+## Results
+
+Four waves ran from US runners: W0 23 Nov, W1 27 Nov (Black Friday), W2 30 Nov (Cyber Monday), W3 2 Dec.
+
+* Series and the carried-forward audit: [results/SERIES.md](results/SERIES.md) (`python study/carry_audit.py results`)
+* Per wave: `results/W*/W*-summary/summary.md` and `pages.csv`
+* Hand audit of every W0 mismatch: [results/W0/W0-summary/mismatch-audit-2026-11-25.csv](results/W0/W0-summary/mismatch-audit-2026-11-25.csv) (57 real on 31 stores, 41 parsing artifacts, 10 ambiguous)
+
+Only W0 was audited by hand. Later waves count a mismatch as confirmed only when the page still shows the exact pair of prices judged real in W0, so those numbers are a floor.
