@@ -96,7 +96,12 @@ def extras(rec: dict, wave_day: date | None) -> dict:
     if (agent or plain) and not rec.get("robots_disallow"):
         a_ok, p_ok = view_ok(agent), view_ok(plain)
         e["agent_access_differs"] = a_ok != p_ok
-        e["agent_blocked_only"] = p_ok and not a_ok
+        # Why the agent-labelled view failed: a refusal, a rate limit (429) and a page that never loaded are different things.
+        limited = agent.get("status") == 429
+        refused = not limited and (bool(agent.get("walled")) or (agent.get("status") or 0) >= 400)
+        e["agent_blocked_only"] = p_ok and refused
+        e["agent_rate_limited_only"] = p_ok and limited
+        e["agent_failed_only"] = p_ok and not a_ok and not refused and not limited
         a_s = ((agent.get("page") or {}).get("shown") or {}).get("value") if a_ok else None
         p_s = shown["value"] if (p_ok and shown) else None
         if a_s is not None and p_s is not None:
@@ -163,7 +168,7 @@ def main():
             print(f"Raw and rendered markup both priced: {len(rv)}; they differ: {sum(r['raw_vs_rendered_differ'] for r in rv)} ({pct(sum(r['raw_vs_rendered_differ'] for r in rv), len(rv))}).\n")
             at = [r for r in sub if "agent_access_differs" in r]
             ap_ = [r for r in sub if "agent_price_differs" in r]
-            print(f"Agent declared vs not: access differs on {sum(r['agent_access_differs'] for r in at)} of {len(at)} pages (agent-only blocks: {sum(r['agent_blocked_only'] for r in at)}); shown price differs on {sum(r['agent_price_differs'] for r in ap_)} of {len(ap_)}.\n")
+            print(f"Agent declared vs not: access differs on {sum(r['agent_access_differs'] for r in at)} of {len(at)} pages (only with the agent label: refused {sum(r['agent_blocked_only'] for r in at)}, rate limited {sum(r['agent_rate_limited_only'] for r in at)}, failed to load {sum(r['agent_failed_only'] for r in at)}); shown price differs on {sum(r['agent_price_differs'] for r in ap_)} of {len(ap_)}.\n")
             vu = [r for r in sub if r.get("valid_until_passed")]
             if vu:
                 print(f"Pages whose every `priceValidUntil` has passed: {len(vu)}.\n")

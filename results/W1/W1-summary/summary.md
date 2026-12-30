@@ -24,7 +24,7 @@ Pages showing a sale (a struck "was" price): 34; markup carries the sale price: 
 
 Raw and rendered markup both priced: 70; they differ: 2 (3%).
 
-Agent declared vs not: access differs on 12 of 95 pages (agent-only blocks: 3); shown price differs on 0 of 64.
+Agent declared vs not: access differs on 12 of 95 pages (only with the agent label: refused 0, rate limited 1, failed to load 2); shown price differs on 0 of 64.
 
 Pages whose every `priceValidUntil` has passed: 2.
 
@@ -51,7 +51,7 @@ Pages showing a sale (a struck "was" price): 8; markup carries the sale price: 8
 
 Raw and rendered markup both priced: 13; they differ: 0 (0%).
 
-Agent declared vs not: access differs on 2 of 26 pages (agent-only blocks: 1); shown price differs on 0 of 18.
+Agent declared vs not: access differs on 2 of 26 pages (only with the agent label: refused 0, rate limited 0, failed to load 1); shown price differs on 0 of 18.
 
 ## W1, US top-10k shops
 
@@ -78,7 +78,7 @@ Pages showing a sale (a struck "was" price): 392; markup carries the sale price:
 
 Raw and rendered markup both priced: 977; they differ: 9 (1%).
 
-Agent declared vs not: access differs on 114 of 1246 pages (agent-only blocks: 38); shown price differs on 6 of 869.
+Agent declared vs not: access differs on 114 of 1246 pages (only with the agent label: refused 7, rate limited 5, failed to load 26); shown price differs on 6 of 869.
 
 Pages whose every `priceValidUntil` has passed: 9.
 
@@ -107,7 +107,7 @@ Pages showing a sale (a struck "was" price): 434; markup carries the sale price:
 
 Raw and rendered markup both priced: 1060; they differ: 11 (1%).
 
-Agent declared vs not: access differs on 128 of 1367 pages (agent-only blocks: 42); shown price differs on 6 of 951.
+Agent declared vs not: access differs on 128 of 1367 pages (only with the agent label: refused 7, rate limited 6, failed to load 29); shown price differs on 6 of 951.
 
 Pages whose every `priceValidUntil` has passed: 11.
 

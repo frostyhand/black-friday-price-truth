@@ -30,3 +30,16 @@ Four waves ran from US runners: W0 23 Nov, W1 27 Nov (Black Friday), W2 30 Nov (
 * Hand audit of every W0 mismatch: [results/W0/W0-summary/mismatch-audit-2026-11-25.csv](results/W0/W0-summary/mismatch-audit-2026-11-25.csv) (57 real on 31 stores, 41 parsing artifacts, 10 ambiguous)
 
 Only W0 was audited by hand. Later waves count a mismatch as confirmed only when the page still shows the exact pair of prices judged real in W0, so those numbers are a floor.
+
+## Correction, 30 December 2026
+
+The per-wave summaries used to give one number for "agent-only blocks": pages that opened in a plain browser but not in the one that said it was an AI agent. That number mixed refusals with pages that were rate limited or simply never loaded. They are now counted separately:
+
+| Wave | Old number | Refused | Rate limited | Failed to load |
+|---|---:|---:|---:|---:|
+| W0 | 52 | 8 | 7 | 37 |
+| W1 | 42 | 7 | 6 | 29 |
+| W2 | 37 | 6 | 8 | 23 |
+| W3 | 17 | 5 | 5 | 7 |
+
+The refusals come from two to four shops in each wave. No price result changes.
